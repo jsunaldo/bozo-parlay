@@ -1126,7 +1126,8 @@ const NICK={ARI:'Cardinals',ATL:'Falcons',BAL:'Ravens',BUF:'Bills',CAR:'Panthers
 const LOGO=a=>`https://a.espncdn.com/i/teamlogos/nfl/500/scoreboard/${encodeURIComponent(String(a||'').toLowerCase())}.png`;   // only ever a team code, and never raw text in the page
 const esc=t=>t.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
 function detectTeams(text){const out=[];const t=String(text||'');
-  for(const[abbr,names]of Object.entries(TEAMS)){const hit=new RegExp('(^|[^A-Za-z])'+abbr+'([^A-Za-z]|$)').test(t)||names.some(n=>new RegExp('(^|[^A-Za-z])'+esc(n)+'([^A-Za-z]|$)','i').test(t));if(hit)out.push(abbr)}
+  const rx=detectTeams.rx||(detectTeams.rx=Object.entries(TEAMS).map(([abbr,names])=>[abbr,[new RegExp('(^|[^A-Za-z])'+abbr+'([^A-Za-z]|$)'),...names.map(n=>new RegExp('(^|[^A-Za-z])'+esc(n)+'([^A-Za-z]|$)','i'))]]));   /* built once: the teams never change */
+  for(const[abbr,l]of rx)if(l.some(r=>r.test(t)))out.push(abbr);
   return out.slice(0,2)}
 const UNITS={pts:'points',yds:'yards',rec:'receptions',none:'no margin'};
 const UNIT_SHORT={pts:'pts',yds:'yds',rec:'rec',none:''};
@@ -5651,12 +5652,13 @@ const TD_RUSH=/\brush(?:es|ed|ing)?\b|\brun(?:ning)? (?=tds?\b|touchdowns?\b)|\b
 const TD_IDIOM=/\bin the long run\b|\brun[ -]heavy(?: (?:game ?plan|offen[cs]e|attack|script|approach))?\b|\brun game(?: plan)?\b/g;   /* talk about the game, not how he scores */
 const TD_NARROW=/\bred[ -]?zone\b|\bgoal[ -]?line\b|\bfrom (?:inside|outside|beyond|over|\d)|\binside the \d|\b\d+ ?\+? ?-?(?:yd|yard)s? (?:or (?:more|longer) )?(?:tds?|touchdowns?)\b|\blong (?:tds?|touchdowns?)\b/;   /* a touchdown narrowed by where it starts: the box score can't say, so it settles only a miss */
 const TD_PHRASE=/\b(?:easy money|end ?zone|lets go|(?:punch(?:es|ed|ing)?|reel(?:s|ed|ing)?) (?:(?:it|one) )?in)\b/g,TD_FILL=/^(?:a|an|the|to|of|in|on|at|vs|versus|against|for|by|his|their|get|gets|haul|hauls|score|game|this|tonight|today|sunday|monday|thursday|saturday|night|snf|mnf|tnf|sgp|lock|yes|alt|rb|wr|te|qb|fb|anytime|nfl|will|have|has|having|log|logs|logging|plunge|plunges|plunging|punch|punches|punching|one|reel|reels|reeling|prop|props|boost|boosts|boosted|fanduel|fd|dk|draftkings|again|pls|please|home|away|easy|money|endzone|lets|go|lfg)$/;   /* everyday words that say nothing about how he scores. "goal line" and "from <name>" are not among them */
+function teamRx(){return teamRx.all||(teamRx.all=Object.keys(TEAMS).flatMap(t=>[t,...TEAMS[t]].map(a=>new RegExp('(^|[^a-z0-9])'+esc(a.toLowerCase())+'(?![a-z0-9])','g'))))}   /* the teams' names, built once: they never change */
 function tdPlus(x,text,nfl){   // a touchdown bet with a second bet in it (another player, or a team's line or moneyline): the commissioner, never graded on half
   if(!nfl||!nfl.last||!/\b(?:tds?|touchdowns?|tuddy|tuddies|attd|to score|any ?time|scorer|plus)\b/.test(x))return false;const pl=matchPlayer(text,nfl);if(!pl||!pl.name)return false;
   let r=ownNameOut(x,pl.name);
   const line=/\b(?:ml|money ?line|to win|wins?|pk)\b|(?<![\w.])[+-] ?\d{1,2}(?:\.\d)?(?![\d.+])(?! ?(?:tds?|touchdowns?|u(?:nits?)?)\b)|\b(?:over|under|o|u) ?\d\d/.test(r)&&detectTeams(text).length&&/\b(?:tds?|touchdowns?|tuddy|tuddies|attd|to score|any ?time|scorer)\b/.test(x);
   r=r.replace(/\bfrom [a-z.-]+(?: [a-z.-]+)?/g,' ').replace(TD_PHRASE,' ');
-  for(const t in TEAMS)for(const a of[t,...TEAMS[t]])r=r.replace(new RegExp('(^|[^a-z0-9])'+esc(a.toLowerCase())+'(?![a-z0-9])','g'),'$1 ');
+  for(const q of teamRx())r=r.replace(q,'$1 ');
   const mine=nameKey(pl.name).split(' '),rest=' '+nameKey(r)+' ';
   const full=Object.keys(nfl.full||{}).filter(n=>rest.includes(' '+n+' ')&&nfl.full[n].some(o=>o.name!==pl.name));
   for(const n of full)r=r.replace(/[’'.]/g,'').replace(new RegExp('(^|[^a-z])'+n.split(' ').join('[^a-z]+')+'(?![a-z])','g'),'$1 ');
@@ -5675,7 +5677,7 @@ function tdKind(lo,pl){   // audit 2026-12-21 #9: a touchdown bet that names HOW
   const ru=TD_RUSH.test(w),rc=/\b(?:rec|receiving|reception|catch(?:es|ing)?|caught)\b|\bthrough the air\b|\bas a receiver\b|\b(?:tds?|touchdowns?) (?:grabs?|snags?)\b/.test(w),other=/\b(?:returns?|kick ?off|punt|defensive|defense|dst|special teams|fumble|interception|pick[ -]?(?:six|6))\b|\bd ?\/ ?st\b/.exec(w);
   if(!ru&&!rc&&!other)return/\b(?:run|runs|ran)\b/.test(w)?{ok:true,unsure:true,word:'run',n:1,k:'',one:true}:null;   /* cxgrade F8: a run the app can't place could be how he scores: it can settle only a miss */
   let r=w.replace(new RegExp(TD_RUSH.source,'g'),' ').replace(/\b(?:grabs?|snags?)\b/g,m=>rc?' ':m).replace(/\bas a receiver\b|\bon the ground\b|\bthrough the air\b|\bto score\b|\b(?:tds?|touchdowns?|tuddies|tuddy|rush(?:ing)?|run(?:ning)?|ground|rec|receiving|reception|catch(?:es|ing)?|caught|scores?|scored|scoring|scorer|any ?time|any|time|att?d)\b/g,' ');
-  for(const t in TEAMS)for(const a of[t,...TEAMS[t]])r=r.replace(new RegExp('(^|[^a-z0-9])'+esc(a.toLowerCase())+'(?![a-z0-9])','g'),'$1 ');   /* his team or the one he plays */
+  for(const q of teamRx())r=r.replace(q,'$1 ');   /* his team or the one he plays */
   /* a word KNOWN to narrow or widen the bet (or a number, a plus, an ampersand) goes to the commissioner. A word the app has never seen might narrow it too ("in the red zone"), so it can settle only a miss (no TD of that kind loses however it is narrowed): unsure, and a hit goes to the commissioner */
   const known=(other&&other[0])||(TD_FIRST.test(w)||TD_TWO.test(w)?'first or two':ru&&rc?'rushing and receiving':(/\b(?:first|1st|last|half|halves|quarter|qtr|q[1-4]|[1-4]q|[12]h|period|drive|overtime|ot|opening|both|each|every|or|either|and|combined|two|three|twice|multiple|exactly|only|special|defense)\b|\d+|[+&\/]/.exec(r)||[])[0])||(ru&&pl.pos==='QB'&&/\bthrough the air\b/.test(w)?'through the air':'')||(pl.pos==='QB'&&/\bthrough the air\b/.test(w)?'through the air':'');
   const mine=nameKey(pl.name).split(' '),full=mine.join(' '),abc=x=>[...x].sort().join(''),odd=nameKey(r.replace(TD_PHRASE,' ')).split(' ').filter(x=>x&&!TD_FILL.test(x)&&!(NICKS[x]&&(full===NICKS[x]||full.startsWith(NICKS[x]+' ')))&&!mine.some(m=>m.startsWith(x)||x.startsWith(m)||x.length>4&&abc(x)===abc(m)));
