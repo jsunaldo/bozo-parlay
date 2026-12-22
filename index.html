@@ -2673,8 +2673,8 @@ function stats(){
       if(l.status==='pending'){p.pending++;continue}
       p.picks++;{const bt=betType(l.text);const leg={mid:l.mid,wid:w.id,wk:wkShort(w),num:w.num,text:tx,odds:l.oddsN,...sho,status:l.status,margin:l.margin,unit:l.unit,teams:l.teams||[],type:bt,f:facetsOf(bt,l.text,l.oddsN),...(placedText(l0)?{lm:{pk:lineNum(pickLine(l0)),sl:lineNum(placedText(l0))}}:{})};const wg=legWin(slipDate(w),l,1);if(wg){leg.win=wg.name;leg.winOrd=wg.ord}g.legs.push(leg);l._leg=leg;const T=o=>tallyRec(o,l.status,l.oddsN);T(p.byType[bt]??=newRec());T(g.byType[bt]??=newRec());for(const sk of subKinds(bt,l.text,l.oddsN)){T((p.bySub[bt]??={})[sk]??=newRec());T((g.bySub[bt]??={})[sk]??=newRec())}for(const a of (l.teams||[])){T(p.byTeam[a]??=newRec());T(g.byTeam[a]??=newRec())}T(p.all)}
       if(l.oddsN!=null){p.decSum+=dec(l.oddsN);p.decN++;const side=l.oddsN>0?p.plus:p.minus;tallyRec(side,l.status,l.oddsN);
-        if(l.status==='hit'){p.winDec.push(dec(l.oddsN));if(!p.longestHit||l.oddsN>p.longestHit.odds)p.longestHit={odds:l.oddsN,...sho,text:tx,wk:wkShort(w),teams:l.teams};if(!p.easiestHit||l.oddsN<p.easiestHit.odds)p.easiestHit={odds:l.oddsN,...sho,text:tx,wk:wkShort(w),teams:l.teams}}
-        if(l.status==='miss'){p.loseDec.push(dec(l.oddsN));if(!p.worstMissOdds||l.oddsN<p.worstMissOdds.odds)p.worstMissOdds={odds:l.oddsN,...sho,text:tx,wk:wkShort(w),teams:l.teams}}}
+        if(l.status==='hit'){p.winDec.push(dec(l.oddsN));if(!p.longestHit||l.oddsN>p.longestHit.odds)p.longestHit={odds:l.oddsN,text:tx,wk:wkShort(w),teams:l.teams};if(!p.easiestHit||l.oddsN<p.easiestHit.odds)p.easiestHit={odds:l.oddsN,text:tx,wk:wkShort(w),teams:l.teams}}
+        if(l.status==='miss'){p.loseDec.push(dec(l.oddsN));if(!p.worstMissOdds||l.oddsN<p.worstMissOdds.odds)p.worstMissOdds={odds:l.oddsN,text:tx,wk:wkShort(w),teams:l.teams}}}
       if(l.status==='hit'){
         p.hits++;if(p.cur<=0){p.streakStart=wkShort(w);p.curLegs=[]}p.curLegs.push(l._leg);p.cur=p.cur>=0?p.cur+1:1;if(p.cur>p.bestHit){p.bestHit=p.cur;p.bestHitSpan=[p.streakStart,wkShort(w)];p.bestHitLegs=p.curLegs.slice()}
         if(l.margin!=null&&(l.unit||'pts')==='pts'){p.hitMargins.push(+l.margin);if(p.sweat==null||+l.margin<p.sweat.m)p.sweat={m:+l.margin,num:w.num,wk:wkShort(w),text:tx,teams:l.teams}}
@@ -2719,7 +2719,7 @@ function awards(per){   // the Awards section's tiles, and the sheet each one op
     A.push(a)};
   const span=sp=>sp?(sp[0]===sp[1]?sp[0]:`${sp[0]}–${sp[1]}`):'';
   add('headclown','🤡','Head Clown','Most weeks as the Bozo',pick(p=>rec(p)?p.bozo:null,{pos:1}),(p,v)=>({stat:`${v}× Bozo`,detail:v?`${fmt$0(p.spent)} burned · ${p.bozoWeeks.join(', ')}`:''}));   // 0× Bozo is a place too
-  add('bestwin','💎','Best Win','Longest odds that actually hit',pick(p=>p.longestHit?p.longestHit.odds:null,{rest:()=>null,restSay:'No parlay cashed yet'}),(p)=>({stat:`${fmtOdds(shO(p.longestHit))} cashed`,detail:p.longestHit.wk,bet:p.longestHit}));
+  add('bestwin','💎','Best Win','Longest odds that actually hit',pick(p=>p.longestHit?p.longestHit.odds:null,{rest:()=>null,restSay:'No parlay cashed yet'}),(p)=>({stat:`${fmtOdds(p.longestHit.odds)} cashed`,detail:p.longestHit.wk,bet:p.longestHit}));
   add('sharpest','🎯','Sharpest Bettor','Best hit rate',pick(p=>p.graded>=2?p.rate:null,{rest:p=>p.graded?{stat:`${p.hits}-${p.misses}${p.pushes?'-'+p.pushes:''}`}:false,restSay:'Fewer than 2 graded legs'}),(p,v)=>({stat:`${pct(v)}`,detail:`${p.hits}-${p.misses}${p.pushes?'-'+p.pushes:''} ${S.pmap?(S.subset===1?'on the season':S.subset?'in these seasons':'all-time'):'on the season'}`,part:`${p.hits}-${p.misses}${p.pushes?'-'+p.pushes:''}`}));   // sw5: All-time's record is not one season's
   add('hot','🔥','Hot Streak','Most hits in a row',pick(p=>p.bestHit>1?p.bestHit:null,{rest:p=>({stat:p.bestHit?'1 hit':'no hits'}),restSay:'No two in a row yet'}),(p,v)=>({stat:`${v} straight hits`,detail:span(p.bestHitSpan)}));
   add('cold','🧊','Cold Streak','Most misses in a row',pick(p=>p.worstMiss>1?p.worstMiss:null,{rest:p=>({stat:p.worstMiss?'1 miss':'no misses'}),restSay:'No two in a row yet'}),(p,v)=>({stat:`${v} straight misses`,detail:span(p.worstMissSpan)}));
@@ -2924,7 +2924,8 @@ function yoursOf(){   // [{wid, mid, a, b, ic}]: the week that holds the control
   }
   for(const sd of sidesOf(lw)){const cs=calc(sd),o=sideOwn(sd),t=o?(o===me?`Your ${sideKind(sd)} parlay`:sideTitle(sd)):`${nm}’s side parlay`;   // each side parlay its own line (mvown: one per person who missed the vote)
     if(owes(sd))add(sd.id,`${t} is waiting on your Anytime TD pick`,'🎯',o?`Your Anytime TD pick isn’t in on ${o===me?`your ${sideKind(sd)} parlay`:sideTitle(sd)}`:'Your Anytime TD pick isn’t in',me);
-    if(l.sync&&!needsPayer(sd)&&me===(o||bozoOfW(sd))&&canPlace(sd,cs))add(sd.id,`${t} is waiting on you to place it`,'✅',o?`Your ${sideKind(sd)} parlay is waiting on you to place it`:`${payerOf(sd)===me?'Your':'The'} Anytime TD side parlay is waiting on you to place it`);}   // audit 24: asked of whoever can place it (the slip's own rule: the Sunday's Bozo, or a rule's parlay's own person), whoever pays
+    const by=o||bozoOfW(sd),mine=me===by||(isAdmin()&&(payerOf(sd)===me||!(by&&member(by))));
+    if(l.sync&&!needsPayer(sd)&&mine&&canPlace(sd,cs))add(sd.id,`${t} is waiting on you to place it`,'✅',o?`${o===me?'Your':'The'} ${sideKind(sd)} parlay is waiting on you to place it`:`${payerOf(sd)===me?'Your':'The'} Anytime TD side parlay is waiting on you to place it`);}   // audit 24: asked only of someone who can place it: a commissioner who pays; else the Sunday's Bozo (or a rule's parlay's own person); else, with neither on the crew, the commissioner
   return out}
 function yoursLine(w){   // under the week-nav, before the kindbar: each owed task whose control is on another week. On the latest main week only the side parlay's lines can show (the main week's own controls are right there)
   const lw=lastWeek();if(!lw||!w)return'';const top=w===lw;
@@ -4472,7 +4473,7 @@ function sheetBody(){
     const decs=legs.filter(l=>l.odds!=null).map(l=>dec(l.odds));const avg=decs.length?decs.reduce((a,b)=>a+b,0)/decs.length:null;
     const best=legs.filter(l=>l.status==='hit'&&l.odds!=null).sort((a,b)=>b.odds-a.odds)[0];const worst=legs.filter(l=>l.status==='miss'&&l.odds!=null).sort((a,b)=>a.odds-b.odds)[0];
     const who=l=>solo?h(l.wk):`${h(l.wk)} · ${h(member(l.mid)?.name||'')}`;
-    const tiles=pdGrid([`<div class="pd-cell"><small>Avg odds</small><b class="mono">${avg?amer(avg):'—'}</b></div>`,`<div class="pd-cell"><small>Best hit</small><b class="mono good">${best&&shO(best)!=null?fmtOdds(shO(best)):'—'}</b><em>${best?who(best):'—'}</em></div>`,`<div class="pd-cell"><small>Worst miss</small><b class="mono bad">${worst&&shO(worst)!=null?fmtOdds(shO(worst)):'—'}</b><em>${worst?who(worst):'—'}</em></div>`],'three');
+    const tiles=pdGrid([`<div class="pd-cell"><small>Avg odds</small><b class="mono">${avg?amer(avg):'—'}</b></div>`,`<div class="pd-cell"><small>Best hit</small><b class="mono good">${best?fmtOdds(best.odds):'—'}</b><em>${best?who(best):'—'}</em></div>`,`<div class="pd-cell"><small>Worst miss</small><b class="mono bad">${worst?fmtOdds(worst.odds):'—'}</b><em>${worst?who(worst):'—'}</em></div>`],'three');
     const groups=nodeGroups(legs,n,solo?2:3);
     content=tiles+(groups.length?`<div class="pd-sub" style="margin-top:12px">Go deeper</div>${groups.map(gr=>`<div class="x-dim">${gr.dim==='Bet type'?'':`<small>${h(gr.dim)}</small>`}<div class="typerows">${gr.vals.map(v=>statRow({label:v.label,logo:v.logo,rec:recOf(nodeLegs(legs,v.node)),act:'px-go',data:`data-node="${encNode(v.node)}"`,nav:true})).join('')}</div></div>`).join('')}`:'<p class="muted tiny" style="margin-top:10px">Nothing deeper to split here.</p>');
   }
@@ -5825,7 +5826,7 @@ const pickSt=l=>{const s=l&&l.status;return s&&s!=='pending'&&PICK_STS.has(l.pic
 const pickMg=l=>!lmTwo(l)?l.margin:pickSt(l)!==l.status?(Number.isFinite(l.pickMargin)?l.pickMargin:null):Number.isFinite(l.pickMargin)?l.pickMargin:l.margin;
 const pickLeg=l=>l&&lmTwo(l)&&l.status&&l.status!=='pending'?{...l,status:pickSt(l),margin:pickMg(l),slipSt:l.status,...pickShown(l)}:l;   // a leg as its person's record reads it (slipSt: the slip's result, for anything about the parlay)
 /* audit 25: beside a person's own result, on a leg moved to DraftKings' line, go the words and price they picked (shText, shOdds). For showing only: every count, price sum and dollar still reads text and oddsN as before */
-const pickShown=l=>dkSplit(l)&&(!placedText(l)||l.pickFirst)?{shText:dkPicked(l),shOdds:parseOdds(l.asPicked.odds)}:{};
+const pickShown=l=>{if(!(dkSplit(l)&&(!placedText(l)||l.pickFirst)))return{};const o=parseOdds(l.asPicked.odds);return o==null?{shText:dkPicked(l)}:{shText:dkPicked(l),shOdds:o}};   /* no price typed when picked: the counted price shows, never a blank */
 const shO=x=>x.shOdds!==undefined?x.shOdds:x.odds;   // the price to show on a stats record
 const lineNum=t=>{const L=lineOf(t);if(!L)return'';const s=String(t).slice(L.at,L.at+L.len);return L.kind==='plus'?s+'+':s};   // "21.5", "-7", "250+"
 const lmSide=t=>{const L=lineOf(t);const m=L&&L.kind==='ou'?/\b(over|under) $/i.exec(String(t).slice(0,L.at)):null;return m?m[1].toLowerCase():''};
@@ -6682,7 +6683,7 @@ function h2hRows(a,b,per,G,ws){   // {n: shared weeks, rows: [{k, lead: 0|1|-1, 
   const sh=h2hShared(a,b,ws),one=oneBets(sh.map(x=>x.w)),ids=[a,b],T=ids.map(()=>({hit:0,miss:0,push:0,sank:[],bozo:[],best:null,cash:0})),nm=ids.map(x=>member(x).name);let beef=null;
   for(const{w,c,la,lb}of sh){const L=[la,lb],fr=isSide(w)?frontedBy(w,per):placedPayer(w,per)||w.bozoId;   // a side parlay is a week like any other for Hit and Longest hit; it is never a Sank or a Bozo (it has no Bozo); its payer is who it was fronted by
     ids.forEach((x,i)=>{const lg=L[i],t=T[i];
-      if(one.has(w.id+'|'+x));else if(lg.status==='hit'){t.hit++;if(lg.oddsN!=null&&(!t.best||lg.oddsN>t.best.odds))t.best={odds:lg.oddsN,...(lg.shOdds!==undefined?{shOdds:lg.shOdds}:{}),wk:wkShort(w)}}else if(lg.status==='miss')t.miss++;else t.push++;   // ONEBET: Hit and Longest hit count a bet once a week (oneBets)
+      if(one.has(w.id+'|'+x));else if(lg.status==='hit'){t.hit++;if(lg.oddsN!=null&&(!t.best||lg.oddsN>t.best.odds))t.best={odds:lg.oddsN,wk:wkShort(w)}}else if(lg.status==='miss')t.miss++;else t.push++;   // ONEBET: Hit and Longest hit count a bet once a week (oneBets)
       if(!isSide(w)){if(lg.status==='miss'&&(lg.slipSt||lg.status)==='miss'&&c.graded&&c.misses===1)t.sank.push(wkShort(w));if(w.bozoId===x)t.bozo.push(wkShort(w))}   // Sank: the only miss on a slip the whole league has graded (the Parlay Killer's own rule)
       if(fr===ids[1-i])t.cash+=cashTo(w,c,x,lg.slipSt||lg.status)});   // Money: what this person cashed on a slip the other one fronted (the stake moves with the record); line moves: by the slip's result
     if(!isSide(w)&&c.graded&&c.misses===1){const sk=x=>x.status==='miss'&&(x.slipSt||x.status)==='miss',k=sk(L[0])?0:sk(L[1])?1:-1;if(k>=0)beef={w,c,k,lg:L[k]}}}   // oldest first, so the last is the newest
@@ -6691,7 +6692,7 @@ function h2hRows(a,b,per,G,ws){   // {n: shared weeks, rows: [{k, lead: 0|1|-1, 
     {k:'Hit',lead:dn[0]&&dn[1]?lead(T[0].hit,T[1].hit,1):-1,cells:T.map((t,i)=>({v:dn[i]?`${t.hit} of ${dn[i]}`:'—',sub:t.push?h2hPlural(t.push,'push','pushes'):''}))},
     {k:'Sank the slip',lead:lead(T[0].sank.length,T[1].sank.length,0),cells:T.map(t=>({v:String(t.sank.length),wks:t.sank}))},
     {k:'Bozo',lead:lead(T[0].bozo.length,T[1].bozo.length,0),cells:T.map(t=>({v:String(t.bozo.length),wks:t.bozo}))},
-    {k:'Longest hit',lead:T[0].best&&T[1].best?lead(T[0].best.odds,T[1].best.odds,1):-1,cells:T.map(t=>({v:t.best?fmtOdds(shO(t.best)):'—',sub:t.best?t.best.wk:''}))},
+    {k:'Longest hit',lead:T[0].best&&T[1].best?lead(T[0].best.odds,T[1].best.odds,1):-1,cells:T.map(t=>({v:t.best?fmtOdds(t.best.odds):'—',sub:t.best?t.best.wk:''}))},
     {k:'Votes',lead:-1,cells:ids.map((x,i)=>({v:String((G.P[x]&&G.P[x].to[ids[1-i]])||0),sub:`for ${nm[1-i]}`})),note:G.unseen.length?`${G.nReveals?`From the ${h2hPlural(G.nReveals,'reveal')} you’ve watched.`:'You haven’t watched a reveal here yet.'} ${G.unseen.length===1?`The ${G.unseen[0].label.replace(' · ',' ')} reveal adds to this once you’ve watched it.`:`The ${G.unseen.map(u=>u.label.replace(' · ',' ')).join(', ').replace(/, ([^,]*)$/,' and $1')} reveals add to this once you’ve watched them.`}`:''}];
   if(cents[0]>0||cents[1]>0)rows.push({k:'Money',lead:lead(cents[0],cents[1],1),cells:cents.map((c,i)=>({v:fm(c),sub:`off ${nm[1-i]}’s stakes`}))});
   let line='';if(beef){const{w,c,k,lg}=beef,hit=ids[1-k],sink=ids[k],P=G.P[hit],key=G.all?w.id:season().id+'|'+w.id,vs=P&&P.ev[key]&&P.ev[key].voted,vote=vs&&vs.length&&vs[vs.length-1].c===sink,px=!c.missingOdds&&c.n?amer(c.dec):'',wl=w.seasonName?String(w.label).replace(' · ',' '):wkName(w);   // the vote is read from the Grudge Book's own record, which holds only reveals this phone has watched
@@ -6749,7 +6750,7 @@ const pdGrid=(cells,cls='')=>{const n=(cells=cells.filter(Boolean)).length;retur
 const atType=x=>x&&x[2]?' · '+h(x[2]==='Moneyline'?'ML':x[2]):'';   // Best at / Worst at on a sub-type: its bet type in the label ('Worst at · ML' over 'Underdog (+)'), so 'Underdog' on a spread and on a moneyline never read as one
 function playerDetail(r){
   const rec=o=>`${o.w}-${o.l}${o.p?'-'+o.p:''}`,pc=o=>((o.w+o.l)?Math.round(o.w/(o.w+o.l)*100)+'%':'—')+(uOf(o)!=null?` · ${fmtU(uOf(o))}`:'');
-  const bet=x=>x?`<b class="mono">${fmtOdds(shO(x))}</b>${betChip(x.text,x.teams)}<small>${h(x.wk)}</small>`:'<span class="muted">—</span>';
+  const bet=x=>x?`<b class="mono">${fmtOdds(x.odds)}</b>${betChip(x.text,x.teams)}<small>${h(x.wk)}</small>`:'<span class="muted">—</span>';
   const cell=(k,v,q)=>`<div class="pd-cell ${q?'tap':''}" ${q?`role="button" tabindex="0" data-act="${q.streak?'show-streak':'show-bets'}" data-node="${encNode(q)}"`:''}><small>${k}</small>${v}</div>`;
   const wk=sp=>sp?h(sp[0]===sp[1]?sp[0]:sp.join('–')):'',bw=r.bozoWeeks;   // Bozo shows every week they were the Bozo (never cut to the latest two); Units' note about hits with no odds keeps a line of its own
   return`<div class="pd">
