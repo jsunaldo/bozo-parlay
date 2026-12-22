@@ -2978,7 +2978,7 @@ function choresOf(w){   // → [{k, state:'done'|'open'|'blocked', title, sub:[l
       else if(!auto){
         const solo=!!soloOfW(w),VT=solo?'Messages':'The vote';   // SOLO MESSAGES: a week with no vote never says vote
         if(nx||(w.reveal&&seen&&!revote))row('vote','done',VT,[`Revealed${seen&&rv?(rv.winner?` · ${nm(rv.winner)} is the ${tag} Bozo`:rv.short&&rv.short.length?' · not everyone voted in the revote, so the Bozo was picked at random':` · tied between ${andList(rv.tie.map(nm))}`):''}`],{});
-        else if(revote)row('vote','open',VT,[rvTight(w)&&w.revote.dl?`Tied. The revote closes ${dlSay(w.revote.dl)}`:'Tied. The revote is open'],{act:'Revote',go:'vote'});   // TVWORD: a tight revote's close time (no names: round 1 may not be watched yet)
+        else if(revote&&seen)row('vote','open',VT,[rvTight(w)&&w.revote.dl?`Tied. The revote closes ${dlSay(w.revote.dl)}`:'Tied. The revote is open'],{act:'Revote',go:'vote'});   // TVWORD: a tight revote's close time. Only once round 1 has been watched on this phone (audit 2026-12-21, 32): until then the row says only that the reveal is ready
         else if(w.reveal)row('vote','open',VT,['The reveal is ready to watch'],{act:'Watch',go:'vote'});
         else if(soleShutW(w))row('vote','open',VT,[`${nm(soleOfV(w))} didn’t pick by the deadline. The commissioner chooses`],{act:'See the vote',go:'vote'});   // only right pick, fix round 1
         else row('vote','open',VT,[solo?'Open until the reveal':'The vote is open'],{act:solo?'See it':'See the vote',go:'vote'})}   // who is still owed is the vote card's to say (right below): no fact twice
