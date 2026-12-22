@@ -2923,7 +2923,7 @@ function yoursOf(){   // [{wid, mid, a, b, ic}]: the week that holds the control
   }
   for(const sd of sidesOf(lw)){const cs=calc(sd),o=sideOwn(sd),t=o?(o===me?`Your ${sideKind(sd)} parlay`:sideTitle(sd)):`${nm}’s side parlay`;   // each side parlay its own line (mvown: one per person who missed the vote)
     if(owes(sd))add(sd.id,`${t} is waiting on your Anytime TD pick`,'🎯',o?`Your Anytime TD pick isn’t in on ${o===me?`your ${sideKind(sd)} parlay`:sideTitle(sd)}`:'Your Anytime TD pick isn’t in',me);
-    if(l.sync&&payerSet(sd)&&payerOf(sd)===me&&canPlace(sd,cs))add(sd.id,`${t} is waiting on you to place it`,'✅',o?`Your ${sideKind(sd)} parlay is waiting on you to place it`:'Your Anytime TD side parlay is waiting on you to place it');}
+    if(l.sync&&!needsPayer(sd)&&me===(o||bozoOfW(sd))&&canPlace(sd,cs))add(sd.id,`${t} is waiting on you to place it`,'✅',o?`Your ${sideKind(sd)} parlay is waiting on you to place it`:`${payerOf(sd)===me?'Your':'The'} Anytime TD side parlay is waiting on you to place it`);}   // audit 24: asked of whoever can place it (the slip's own rule: the Sunday's Bozo, or a rule's parlay's own person), whoever pays
   return out}
 function yoursLine(w){   // under the week-nav, before the kindbar: each owed task whose control is on another week. On the latest main week only the side parlay's lines can show (the main week's own controls are right there)
   const lw=lastWeek();if(!lw||!w)return'';const top=w===lw;
