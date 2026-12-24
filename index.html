@@ -203,7 +203,7 @@ select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/
 .btn.sm{padding:8px 14px;font-size:13px}
 .btn.clr-res{min-height:44px}   /* CLEARRES (Jason 2026-11-14): the commissioner takes a result off a leg (back to waiting); the same tap as the lit ✓ ✗ P again, said as a button */
 .btn.vo{min-height:44px}   /* the Week 1 vote's own buttons (Open a league vote, Spin for it instead, Choose by hand instead): a 44 px target even in the small size */
-.btn.block{width:100%}
+.btn.block{width:100%;white-space:normal;text-align:center;text-wrap:balance}   /* CUTBTN (Jason 2026-12-24): a full-width button's long label (Make Week 16 · Christmas a regular Sunday parlay again, a long name) goes onto a second line inside it, as in a sheet's own buttons, instead of running off both edges */
 .btn.fit{white-space:normal;text-align:center;text-wrap:balance}   /* a long label (Reveal the revote now with N of M, Record or choose your vote video, Enter Week N pick while you wait) goes onto a second line inside its pill at 320 px instead of running past it */
 .btn:disabled{opacity:.4;cursor:not-allowed;transform:none}
 .mini::after,.mclose::after{content:'';position:absolute;inset:-7px}   /* small round buttons keep a thumb-sized tap area */
@@ -1119,7 +1119,7 @@ button.env{cursor:pointer;-webkit-tap-highlight-color:transparent}button.env:act
 try{const de=document.documentElement;if(navigator.maxTouchPoints>0||'ontouchstart' in window){de.classList.add('touch');if(matchMedia('(display-mode: standalone)').matches||navigator.standalone===true)de.classList.add('shell')}}catch(e){}   // touch screens (iPads with a keyboard or trackpad included): 16px text boxes, no double-tap zoom. Opened from the Home Screen: the page itself never scrolls (the app scrolls inside it), so iOS can't slide the tab bar and header away
 
 /* ============================== STATE ============================== */
-const APP_VERSION='2026-12-23.1';
+const APP_VERSION='2026-12-24.1';
 const KEY='bozo-parlay-v1';
 const TEAMS={ARI:['Arizona','Cardinals','Cards'],ATL:['Atlanta','Falcons'],BAL:['Baltimore','Ravens'],BUF:['Buffalo','Bills'],CAR:['Carolina','Panthers'],CHI:['Chicago','Bears'],CIN:['Cincinnati','Bengals'],CLE:['Cleveland','Browns'],DAL:['Dallas','Cowboys'],DEN:['Denver','Broncos'],DET:['Detroit','Lions'],GB:['Green Bay','Packers'],HOU:['Houston','Texans'],IND:['Indianapolis','Colts'],JAX:['Jacksonville','Jaguars','Jags'],KC:['Kansas City','Chiefs'],LV:['Las Vegas','Raiders'],LAC:['Chargers','Bolts'],LAR:['Rams'],MIA:['Miami','Dolphins','Fins'],MIN:['Minnesota','Vikings','Vikes'],NE:['New England','Patriots','Pats'],NO:['New Orleans','Saints'],NYG:['Giants'],NYJ:['Jets'],PHI:['Philadelphia','Eagles','Philly'],PIT:['Pittsburgh','Steelers'],SF:['San Francisco','49ers','Niners'],SEA:['Seattle','Seahawks','Hawks'],TB:['Tampa Bay','Tampa','Buccaneers','Bucs'],TEN:['Tennessee','Titans'],WSH:['Washington','Commanders']};
 const NICK={ARI:'Cardinals',ATL:'Falcons',BAL:'Ravens',BUF:'Bills',CAR:'Panthers',CHI:'Bears',CIN:'Bengals',CLE:'Browns',DAL:'Cowboys',DEN:'Broncos',DET:'Lions',GB:'Packers',HOU:'Texans',IND:'Colts',JAX:'Jaguars',KC:'Chiefs',LV:'Raiders',LAC:'Chargers',LAR:'Rams',MIA:'Dolphins',MIN:'Vikings',NE:'Patriots',NO:'Saints',NYG:'Giants',NYJ:'Jets',PHI:'Eagles',PIT:'Steelers',SF:'49ers',SEA:'Seahawks',TB:'Buccaneers',TEN:'Titans',WSH:'Commanders'};
