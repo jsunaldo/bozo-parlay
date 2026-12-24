@@ -2425,15 +2425,18 @@ function fmtDay(d){if(!d)return'';const[y,m,dd]=d.split('-').map(Number);return 
 
 const wkName=w=>w.label||`Week ${w.num}`;const nbNum=t=>String(t).replace(/ (?=\d)/g,'\u00a0');   // sw5: a word and the number after it on one line ("Week 12", never "Week" at a line's end). For week names only (the recap's Luckiest cash): a person's name is written as typed (sw6: "Kid 2")
 const wkShort=w=>w.short||`W${w.num}`;
+// SBGAP: the Sunday between the conference games and the Super Bowl has no games (21 weeks after Week 1's Sunday, the one after Labor Day; 2026 season on): the same rule as the league's
+const sbGap=d=>{const y=+d.slice(0,4)-1;if(y<2026||d.slice(5,7)>'02')return false;const s1=y+'-09-01';return d===addDays(s1,(8-dowOf(s1))%7+153)};
+const nextSun=su=>{const d=addDays(su,7);return sbGap(d)?slateSun(d):d};   // the NFL week after the one on Sunday su (from the conference games: the Super Bowl's)
 // the Sunday of the NFL week a Bozo-chain parlay covers
 function weekSun(w){
   if(!w)return null;if(w.kind==='special'&&w.day)return sunOf(w.day);
   const p=prevMain(w);if(p&&p.kind==='special'&&p.num===w.num&&p.day)return sunOf(p.day);
   const nfl=w.date?nflData(w.date,0):null;const gd=slateDay(nfl);if(gd)return sunOf(gd);
-  if(!w.date)return null;const k=dowOf(w.date);return k===0?w.date:addDays(w.date,7-k);
+  if(!w.date)return null;const k=dowOf(w.date),d=k===0?w.date:addDays(w.date,7-k);return sbGap(d)?slateSun(d):d;
 }
 const specialsOf=()=>(S.specials||[]).filter(sp=>!S.weeks.some(w=>w.kind==='special'&&w.day===sp.day));   // planned and not started yet
-function dueSpecial(prev){if(!specialsOf().length)return null;const ws=weekSun(prev);if(!ws)return null;const want=addDays(ws,7);const t=etDay(new Date().toISOString());return specialsOf().find(sp=>sunOf(sp.day)===want&&sp.day>=t)||null}   // a special day that has already been and gone falls through to that week's Sunday parlay
+function dueSpecial(prev){if(!specialsOf().length)return null;const ws=weekSun(prev);if(!ws)return null;const want=nextSun(ws);const t=etDay(new Date().toISOString());return specialsOf().find(sp=>sunOf(sp.day)===want&&sp.day>=t)||null}   // a special day that has already been and gone falls through to that week's Sunday parlay
 function nextPlan(prev){   // what the next parlay in the Bozo chain is
   if(!prev)return{num:1,name:'Week 1',extra:{}};
   if(prev.kind==='special')return{num:prev.num,name:`Week ${prev.num} Sunday`,sunday:true,extra:{label:`Week ${prev.num} · Sunday`,short:`W${prev.num}b`}};
@@ -5631,7 +5634,7 @@ async function tidySeasons(){   // once per season, on the commissioner's device
     const todo=(l.seasons||[]).filter(sn=>sn.data&&(sn.data.tidyV||0)<TIDY_V);if(!todo.length)continue;
     const changes=[],done=[];
     for(const sn of todo){const ids=new Set(sn.data.members.map(m=>m.id));let ok=true;
-      const dOf=w=>{if(w.kind==='special'&&w.day)return w.day;const par=isSide(w)?sn.data.weeks.find(x=>x.id===w.of):null;if(par&&par!==w)return dOf(par);if(!w.date)return null;const k=dowOf(w.date);return k===0?w.date:addDays(w.date,7-k)};
+      const dOf=w=>{if(w.kind==='special'&&w.day)return w.day;const par=isSide(w)?sn.data.weeks.find(x=>x.id===w.of):null;if(par&&par!==w)return dOf(par);if(!w.date)return null;const k=dowOf(w.date),d=k===0?w.date:addDays(w.date,7-k);return sbGap(d)?slateSun(d,w.date):d};
       for(const w of sn.data.weeks){const ps=Object.entries(w.picks||{}).filter(([mid,p])=>ids.has(mid)&&p&&p.status&&p.status!=='pending'&&needsTidy(p));if(!ps.length)continue;
         let nfl=null;const d=dOf(w);if(d){try{nfl=resNflOf(await loadResults(d,365*86400e3))}catch(e){ok=false;continue}}   // no results right now: try that week again next time
         for(const[mid,p]of ps){const cl=cleanPick(p.text,nfl);if(cl&&cl!==p.text)changes.push({sid:sn.id,wid:w.id,mid,from:p.text,to:cl})}}
@@ -6026,11 +6029,11 @@ function gradeLeg(p,R,live){   // → {status,margin,detail,final,locked} | {wai
     return un!=null?res(un-a,un-a,score,a>un,{m:'teamTotal',op:'<',v:a,line:un,team:teams[0],pace:true,s:sx()}):res(a-ov,a-ov,score,a>ov,{m:'teamTotal',op:'>',v:a,line:ov,team:teams[0],pace:true,s:sx()})}
   if(type==='Spread'){const L=/\bpk\b|pick ?em/.test(lo)?0:(()=>{const x=[...lo.matchAll(/(^|[^\d])([+-]) ?(\d+(?:\.\d+)?)(?!\d|\.\d)/g)].find(x=>+x[3]<50);return x?(x[2]==='-'?-1:1)*+x[3]:null})();if(L==null)return{no:'Couldn\'t find the line'};const[a,b]=pts(g,teams[0]);return res(a-b+L,a-b+L,score,false,{m:'spread',op:'>',v:a-b+L,line:0,team:teams[0],diff:a-b,hcp:L,s:sx()})}
   return{no:'Not a bet the app can read'}}
-const slateSun=d=>{const e=d&&NFL[d+'|0'];const gd=slateDay(e&&e.data);const s=gd&&sunOf(gd);return s&&s>d?s:null};   // that Sunday can have no games (the one after the conference games): once its schedule is loaded, follow where the games really are (by the first start time that can be read)
+const slateSun=(d,wd)=>{for(const k of sbGap(d)?[d,wd]:[d]){const e=k&&NFL[k+'|0'],gd=slateDay(e&&e.data),s=gd&&sunOf(gd);if(s&&s>=d)return s}return sbGap(d)?slateSun(addDays(d,7)):d};   // that Sunday can have no games (the one after the conference games): a loaded schedule says where the games really are (by the first start time that can be read; SBGAP: the slip's own date's schedule too), else the calendar does
 function checkDate(w){   // the game day a slip covers: a special's own day, a side parlay's parent, otherwise the Sunday on or after the day it was started
   if(!w)return null;if(w.kind==='special'&&w.day)return w.day;const par=parentOf(w);if(par)return checkDate(par);
   const pm=prevMain(w);if(pm&&pm.kind==='special'&&pm.num===w.num&&pm.day)return sunOf(pm.day);
-  if(!w.date)return null;const k=dowOf(w.date);const d=k===0?w.date:addDays(w.date,7-k);return slateSun(d)||d}
+  if(!w.date)return null;const k=dowOf(w.date);const d=k===0?w.date:addDays(w.date,7-k);return slateSun(d,w.date)}
 function sweatable(w){if(!w||!league().sync)return false;const l=league();if(season().id!==newestOf(l).id)return false;const d=checkDate(w);if(!d)return false;const t=etDay(new Date().toISOString());
   return t>=addDays(d,-4)&&t<=addDays(d,2)&&Object.values(w.picks||{}).some(p=>p.status==='pending'&&String(p.text||'').trim())}   // this slip's games are on around now
 /* ---- idea 2 (UX-LESSONS): a live leg's number is the loudest thing on its row, the bar is the story, the line is marked on the bar ---- */
@@ -6250,7 +6253,7 @@ const nextLocked=(w,np)=>!isAdmin()&&!!np&&nextKick(w,np)===true;   // Jason's p
 const nextKickOn=(w,np)=>{const nfl=nflOk(nextSlate(w));if(!nfl||!np||!nextLocked(w,np))return null;if(nextUns(w,np))return{unsure:true,why:''};return kickOnIn({text:np.text,raw:np.raw,teams:np.teams},nfl)};   // an early pick locked by the game its words are on while its row sits under another game of next week that hasn't kicked off ("Cowboys ML and Patriots ML" under Sunday Night, locked when Jets @ Patriots kicks off at 4:25): that game ({on, why}), so the row and every refusal name it as round 8 does on this week's slip; null: its row's own game
 const NEXT_UNS='Some of next week’s games have kicked off, and the app can’t be sure which game your early pick is on';   // why an early pick the app can't be sure of is locked (round 13)
 const NEXT_LOCKED=(t,lk)=>`${lk&&lk.unsure?NEXT_UNS:`Your early pick’s ${lk?lk.why:'game has kicked off'}`}, so it’s locked and can’t be changed or cleared from this phone. Nothing was lost: it’s still “${t}”. If it needs to change, text the commissioner.`;   // lk: nextKickOn, when the app can't be sure which game it is on, or the game that locked it isn't the one its row sits under
-function nextRule(w){const p=nextPlan(w);if(p.special)return{day:p.special.day,name:p.special.name};const ws=!p.sunday&&w&&w.kind!=='opener'?weekSun(w):null,nx=ws?addDays(ws,7):null,hf=nx?holFor(nx):null;return{sunday:true,monday:monOk(),...holRule(hf),...(nx&&!hf&&nx>=SAT_FROM?{sat:addDays(nx,-1)}:{})}}   // HOLWK: the next week a holiday week: its games too
+function nextRule(w){const p=nextPlan(w);if(p.special)return{day:p.special.day,name:p.special.name};const ws=!p.sunday&&w&&w.kind!=='opener'?weekSun(w):null,nx=ws?nextSun(ws):null,hf=nx?holFor(nx):null;return{sunday:true,monday:monOk(),...holRule(hf),...(nx&&!hf&&nx>=SAT_FROM?{sat:addDays(nx,-1)}:{})}}   // HOLWK: the next week a holiday week: its games too
 function nextPickBox(w,c){
   if(w.kind==='opener')return'';   // no slip yet to pick on
   const l=league(),me=l.me;if(!me||!memberCan('picks')||w.final||seasonOver()||!(c.legs.some(x=>x.mid===me)||dlOffIds(w).includes(me)&&!!member(me)?.active))return'';   /* EARLYNEXT (Jason 2026-11-24): off the slip at the pick deadline still gets an early pick */
