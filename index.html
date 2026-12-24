@@ -2531,7 +2531,7 @@ function newWeek(bozoId){
   const d0=ps&&today()<=ps?addDays(ps,1):today();const w={id:uid(),num:plan.num,date:plan.extra.kind!=='special'&&dowOf(d0)===0?addDays(d0,1):d0,bozoId,stake:cents(S.stake),picks:{},votes:{},vr:VR_NOVOTE,...plan.extra};   // never dated on a Sunday: a Sunday slip would cover that day's games, already under way (a crown on a later Sunday night)
   S.members.filter(m=>m.active||m.id===bozoId).forEach(m=>{const np=early[m.id];w.picks[m.id]=np&&np.text?{text:np.text,odds:np.odds||'',status:'pending',margin:null,unit:unitFor(np.text),teams:np.teams||[],tm:false,...(np.raw?{raw:np.raw}:{}),by:np.by||m.id,...(np.at?{at:np.at}:{}),...earlyKeep(np)}:{text:'',odds:'',status:'pending',margin:null,unit:'pts',teams:[]}});
   S.weeks.push(w);S.currentWeekId=w.id;
-  for(const sd of prev&&prev.kind==='special'?sidesOf(prev).filter(sideRule):[]){sd.of=w.id;delete sd.fwd;S.weeks.splice(S.weeks.indexOf(sd),1);S.weeks.push(sd)}   // a league rule's side parlay (unanimous Bozo, missed vote, missed pick) is a Sunday's: it goes on to the Sunday parlay. SIDEANY: one the commissioner added stays with the special day, as it takes that day's games
+  for(const sd of prev&&prev.kind==='special'?sidesOf(prev).filter(sideRule):[]){sd.of=w.id;if(sd.fwd&&!sd.placed&&sd.payerPick!==true&&sd.payer!==undefined)sd.payer=bozoId;delete sd.fwd;S.weeks.splice(S.weeks.indexOf(sd),1);S.weeks.push(sd)}   // a league rule's side parlay (unanimous Bozo, missed vote, missed pick) is a Sunday's: it goes on to the Sunday parlay. SIDEANY: one the commissioner added stays with the special day, as it takes that day's games
   return w;
 }
 function addSide(w,stake,payer,pick){   // pick: the commissioner chose someone other than the Bozo
